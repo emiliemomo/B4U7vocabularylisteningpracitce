@@ -1,0 +1,265 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>商务合同听力练习 - 随机选项版</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      max-width: 860px;
+      margin: 20px auto;
+      padding: 20px;
+      background: #f0f2f5;
+      line-height: 1.6;
+    }
+    h1 {
+      color: #1a365d;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    .section {
+      background: white;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 28px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.07);
+    }
+    h2 {
+      color: #3182ce;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 12px;
+    }
+    .question {
+      margin-bottom: 22px;
+      padding: 18px;
+      border-left: 5px solid #4299e1;
+      background: #f7fafc;
+      border-radius: 6px;
+    }
+    .play-btn {
+      background: #4299e1;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-right: 12px;
+      font-size: 15px;
+      transition: background 0.15s;
+    }
+    .play-btn:hover {
+      background: #3182ce;
+    }
+    .play-btn:disabled {
+      background: #a0aec0;
+      cursor: not-allowed;
+    }
+    .tip {
+      color: #718096;
+      font-size: 14px;
+      margin-top: 6px;
+    }
+    .options {
+      margin-top: 14px;
+    }
+    .options label {
+      display: block;
+      margin: 7px 0;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .result {
+      margin-top: 12px;
+      font-weight: bold;
+    }
+    .correct {
+      color: #258551;
+    }
+    .wrong {
+      color: #bb2124;
+    }
+    .hidden {
+      display: none;
+    }
+    .footer {
+      text-align: center;
+      margin-top: 35px;
+      color: #68778d;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>📝 Contract Vocabulary Listening (Randomized)</h1>
+
+  <div class="section">
+    <h2>Ⅰ. Listen → Choose Chinese Meaning</h2>
+    <div id="group1"></div>
+  </div>
+
+  <div class="section">
+    <h2>Ⅱ. Listen → Choose English Phrase</h2>
+    <div id="group2"></div>
+  </div>
+
+  <div class="section">
+    <h2>✅ Check Answers</h2>
+    <button class="play-btn" onclick="showAnswers()">显示答案</button>
+    <div id="answers" class="hidden"></div>
+  </div>
+
+  <div class="footer">GitHub Pages · Art English Class</div>
+
+  <script>
+    // 词汇库（和你教材一致）
+    const words = [
+      { en: "come to terms", cn: "达成协议；妥协" },
+      { en: "term", cn: "(交易的)条件；费用" },
+      { en: "CIF Liverpool", cn: "利物浦到岸价" },
+      { en: "shipment", cn: "装运" },
+      { en: "installment", cn: "分期付款，分批运送" },
+      { en: "L/C (letter of credit)", cn: "信用证" },
+      { en: "payment", cn: "付款" },
+      { en: "packing", cn: "包装" },
+      { en: "plastic film bag", cn: "塑料薄膜袋" }
+    ];
+
+    // 语音合成（TTS）
+    function speak(text) {
+      return new Promise(resolve => {
+        if ('speechSynthesis' in window) {
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = 'en-US';
+          utterance.rate = 0.9;
+          utterance.onend = resolve;
+          speechSynthesis.speak(utterance);
+        } else {
+          alert("Browser does not support TTS.\n请使用 Chrome/Edge/Safari。");
+          resolve();
+        }
+      });
+    }
+
+    // Fisher-Yates 洗牌算法
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    // 生成一组随机选项（含1个正确答案 + 2个干扰项）
+    function buildOptions(correctItem, type) {
+      // 干扰项池：排除正确答案后的所有词
+      const distractors = words.filter(item => 
+        type === 'cn' ? item.cn !== correctItem.cn : item.en !== correctItem.en
+      );
+      // 随机取2个干扰项
+      const shuffledDistractors = shuffle([...distractors]).slice(0, 2);
+      const options = [
+        { text: type === 'cn' ? correctItem.cn : correctItem.en, correct: true },
+        ...shuffledDistractors.map(item => ({
+          text: type === 'cn' ? item.cn : item.en,
+          correct: false
+        }))
+      ];
+      // 洗牌 A/B/C 顺序
+      return shuffle(options);
+    }
+
+    // 渲染第一组：听英文 → 选中文
+    const group1El = document.getElementById('group1');
+    const usedIndices = new Set();
+    for (let i = 1; i <= 8; i++) {
+      // 随机抽一个词（不重复）
+      let idx;
+      do { idx = Math.floor(Math.random() * words.length); } 
+      while (usedIndices.has(idx));
+      usedIndices.add(idx);
+      
+      const word = words[idx];
+      const options = buildOptions(word, 'cn');
+      
+      const qDiv = document.createElement('div');
+      qDiv.className = 'question';
+      qDiv.innerHTML = `
+        <div><strong>Q${i}.</strong></div>
+        <button class="play-btn" onclick="playAndLock(this, '${word.en.replace(/'/g, "\\'")}')">▶ Play</button>
+        <span class="tip">Listen and choose the correct meaning.</span>
+        <div class="options">
+          ${options.map((opt, j) => `
+            <label><input type="radio" name="q${i-1}" value="${String.fromCharCode(65+j)}">
+              ${String.fromCharCode(65+j)}. ${opt.text}
+            </label>
+          `).join('')}
+        </div>
+        <div id="result${i-1}" class="result hidden"></div>
+      `;
+      // 记录正确答案（按洗牌后的位置）
+      qDiv.dataset.correct = options.findIndex(opt => opt.correct);
+      group1El.appendChild(qDiv);
+    }
+
+    // 渲染第二组：听英文 → 选英文
+    const group2El = document.getElementById('group2');
+    const usedIndices2 = new Set();
+    for (let i = 9; i <= 16; i++) {
+      let idx;
+      do { idx = Math.floor(Math.random() * words.length); } 
+      while (usedIndices2.has(idx));
+      usedIndices2.add(idx);
+      
+      const word = words[idx];
+      const options = buildOptions(word, 'en');
+      
+      const qDiv = document.createElement('div');
+      qDiv.className = 'question';
+      qDiv.innerHTML = `
+        <div><strong>Q${i}.</strong></div>
+        <button class="play-btn" onclick="playAndLock(this, '${word.en.replace(/'/g, "\\'")}')">▶ Play</button>
+        <span class="tip">Listen and choose the phrase you heard.</span>
+        <div class="options">
+          ${options.map((opt, j) => `
+            <label><input type="radio" name="q${i-1}" value="${String.fromCharCode(65+j)}">
+              ${String.fromCharCode(65+j)}. ${opt.text}
+            </label>
+          `).join('')}
+        </div>
+        <div id="result${i-1}" class="result hidden"></div>
+      `;
+      qDiv.dataset.correct = options.findIndex(opt => opt.correct);
+      group2El.appendChild(qDiv);
+    }
+
+    // 播放并锁定按钮
+    async function playAndLock(btn, word) {
+      btn.disabled = true;
+      await speak(word);
+      setTimeout(() => { btn.disabled = false; }, 580);
+    }
+
+    // 显示答案（按字母 A/B/C 显示）
+    function showAnswers() {
+      const ansEl = document.getElementById('answers');
+      let output = '<h3>正确答案（按题号）</h3>';
+      // 第一组
+      const questions1 = group1El.querySelectorAll('.question');
+      questions1.forEach((q, i) => {
+        const correctLetter = String.fromCharCode(65 + Number(q.dataset.correct));
+        output += `Q${i+1}: ${correctLetter}<br>`;
+      });
+      // 第二组
+      const questions2 = group2El.querySelectorAll('.question');
+      questions2.forEach((q, i) => {
+        const correctLetter = String.fromCharCode(65 + Number(q.dataset.correct));
+        output += `Q${i+9}: ${correctLetter}<br>`;
+      });
+      ansEl.innerHTML = output;
+      ansEl.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
